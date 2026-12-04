@@ -1,6 +1,21 @@
 # Monster Mayhem — The Midnight Arena
 
+**Version 3.0 — Battle Report**
+
 A turn-based strategy game for two to four players. The assessment focuses on a Node.js REST API and persistent MySQL game state. The browser interface is optional and communicates with the API in online mode. Local practice is an offline preview, not a demonstration of server persistence.
+
+## Game features
+
+- A 10 × 10 board for two to four players, with vampires, werewolves and ghosts.
+- Online lobby with registration, login, logout, public games and private games (depending on the user role).
+- Free, paid and moderator accounts with different server-side permissions.
+- Game history, player statistics and game state stored in MySQL in online mode.
+- Local practice for two to four players and a separate single-player mode against the computer (Nightshade AI).
+- A six-step tutorial, legal-move indicators, turn instructions, combat animations and optional sound effects.
+- A responsive browser interface for desktop and mobile screens, including Android and iPhone. No native app is required.
+- Version 3 adds a battle report with victory, defeat, draw and elimination messages, round and monster counts, and options to play again or return to the lobby.
+
+The practice and computer modes run in the browser. They do not update online statistics or demonstrate server-side persistence. The online mode uses the REST API and MySQL.
 
 ## Setup (Windows / VS Code)
 
@@ -18,7 +33,7 @@ ON monster_mayhem.* TO 'monster_app'@'localhost';
 
 3. Run `Copy-Item .env.example .env` (macOS/Linux: `cp .env.example .env`). Edit `.env` to match MySQL. Set a unique `SEED_PASSWORD` of at least eight characters. Do not commit `.env`.
 4. Run `npm run migrate`, then `npm run seed`, then `npm start`.
-5. Open `http://localhost:3000`. To use the real API, select **Online lobby**. Open a second browser tab or private window, log in with a different seed user, and join the same game ID. Each browser tab holds its token only in memory. Refreshing the page requires login again.
+5. Open `http://localhost:3000`. To use the real API, select **Online lobby**. Open a second browser tab or private window, log in with a different seed user, and join the same game ID. Each browser tab holds its token only in memory. Refreshing the page requires login again. To play alone, select **Vs computer**. Select **How to play** to open the tutorial.
 6. Run `npm test` in another terminal. These unit tests do not require MySQL. Run the manual integration checklist below on your own database.
 
 Seed accounts: `free_demo`, `free_friend` (free), `paid_demo` (paid), `moderator_demo` (moderator). Each initially uses the password you set in `.env`; seeding again does not reset existing users. Use only in a local test database.
@@ -56,7 +71,8 @@ Coordinates are zero-based: A1 = (0,0), J10 = (9,9). Monster types are `vampire`
 - `src/db.js`: MySQL pool and transactions. A database row lock serialises all writes to avoid simultaneous turns and free-role limit races. This is intentionally simple, not high-throughput.
 - `src/store.js`: parameterised SQL, persistent game state, move history, statistics and access helpers.
 - `public/engine.js`: game rules, used by the server to authoritatively validate every move. It also powers the separate offline practice preview.
-- `public/index.html`, `style.css`, `app.js`: browser game interface, local practice and online lobby.
+- `public/index.html`, `style.css`, `app.js`: browser interface, tutorial, sound, animations, battle report, local practice and online lobby.
+- `public/bot.js`: computer opponent for local practice. It does not control online games.
 - `migrations/001_initial.sql`: relational schema and migration tracking via `src/migrate.js`.
 - `src/seed.js`: demo users and empty statistics.
 - `tests/engine.test.js`: unit tests of the game engine.
@@ -83,17 +99,23 @@ Coordinates are zero-based: A1 = (0,0), J10 = (9,9). Monster types are `vampire`
 
 Optional local near-finish demo fixture: add `ALLOW_DEMO_FIXTURE=yes` to your local `.env`, run `npm run demo:fixture`, and remove that variable. Open the printed game ID as `paid_demo`. Select the vampire at C3 and attack the werewolf at C8. The engine executes a real combat and records a win because the opponent's fixture loss counter was already nine. State clearly in the video that the preceding rounds are synthetic test data; the final move and stats update are real. Do not use this script in production.
 
-## Security and reflection
+## Security
 
 Scrypt is a slow, salted password KDF. SQL parameters prevent values from becoming executable SQL. The API validates coordinates, game membership, ownership, role and turn. The server stores hashed session tokens and revokes sessions on logout or suspension. Database credentials live in `.env`. For production, use HTTPS, a shared rate limiter, expired-session cleanup, stronger operational monitoring and backups. Never seed shared demo credentials on a public server.
 
-A possible reflection: replace the single global database write lock with per-game locks and careful per-user locking for the active-game quota. This would allow different games to progress in parallel while preserving consistency. Explain in your own words why you agree or disagree with this choice.
+## Testing status
 
-## Submission notes
+Nine game-engine unit tests passed during local development before the V3 update. Local browser checks also confirmed login with a free account, viewing statistics, rejection of four-player and private game creation with HTTP 403, creation of a public two-player game, and a second account joining that game. The full integration checklist above is not yet verified. Final V3 online battle results, statistics, paid and moderator permissions, and persistence after a server restart should not be treated as confirmed test results.
 
-This project is a generated learning scaffold, not evidence that you independently wrote or tested the assignment. Review each file, implement your own changes, run the integration checks, and follow your college's rules on AI assistance and disclosure. Use your actual Classroom50 repository and make meaningful commits as you work; do not invent a commit history. Add the official CCT assessment cover page and your own references/acknowledgements. Remove `node_modules` and `.env` before zipping. Record your own voice and show your face at the start of both videos. Cloud deployment is not configured in this version.
+## Hosting status
 
-Suggested real commit milestones after you review and test each section: database schema; authentication; game engine; API and role permissions; visual interface; tests and documentation.
+The game can run locally with Node.js and MySQL. A public cloud deployment has not been confirmed. GitHub stores the source code; it does not run the Node.js server or MySQL. Cloud hosting is optional for the assessment. If a cloud deployment is completed, document its setup, secure environment variables, migration command and public URL here. Do not publish shared demo passwords or run the demo fixture in production.
+
+## AI assistance and submission notes
+
+ChatGPT was used to generate and assist with the development of the interface, server code, debugging and documentation. AI-assisted work must be declared in the assessment cover sheet appendix. This README was also updated with AI assistance. This project is a generated learning scaffold, not evidence that the student independently wrote or tested the assignment. Review each file, implement your own changes, run the integration checks, and follow your college's rules on AI assistance and disclosure. Use your actual Classroom50 repository and make meaningful commits as you work; do not invent a commit history. Add the official CCT assessment cover page and your own references/acknowledgements. Exclude `node_modules`, `.env`, `.git` and old update ZIP files from the submission ZIP. Record your own voice and show your face at the start of both videos. See the hosting status above.
+
+The student must provide their own code explanation, design reflection and AI discernment reflection, following the assessment instructions.
 
 ### Documentation to consult and reference (Harvard style)
 
