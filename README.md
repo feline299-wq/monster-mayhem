@@ -1,126 +1,200 @@
 # Monster Mayhem — The Midnight Arena
 
-**Version 3.0 — Battle Report**
+Version 3.0
 
-Monster Mayhem is a turn-based strategy game for two to four players. The project uses Node.js, Express and MySQL. Players can compete online or practise in the browser.
+This is a game project for my Server Side Web Development module at CCT College Dublin. Monster Mayhem is a turn-based game for two to four players. It uses JavaScript, Node.js, Express and MySQL.
 
 ## Game features
 
-- A 10 × 10 board for two to four players, with vampires, werewolves and ghosts.
-- Online lobby with registration, login, logout, public games and private games (depending on the user role).
-- Free, paid and moderator accounts with different server-side permissions.
-- Game history, player statistics and game state stored in MySQL in online mode.
-- Local practice for two to four players and a separate single-player mode against the computer (Nightshade AI).
-- A six-step tutorial, legal-move indicators, turn instructions, combat animations and optional sound effects.
-- A responsive browser interface for desktop and mobile screens, including Android and iPhone. No native app is required.
-- Version 3 adds a battle report with victory, defeat, draw and elimination messages, round and monster counts, and options to play again or return to the lobby.
+- A 10 x 10 board with vampires, werewolves and ghosts.
+- Online games, local practice and a mode against the computer.
+- User registration, login and logout.
+- Free, paid and moderator accounts.
+- A tutorial, sound effects and a game over screen.
+- Game history and player statistics saved in MySQL in online mode.
+- A layout for computers and mobile phones.
 
-The practice and computer modes run in the browser. They do not update online statistics or demonstrate server-side persistence. The online mode uses the REST API and MySQL.
+Practice mode and the computer opponent run in the browser. They do not save online statistics.
 
-## Setup (Windows / VS Code)
+## How to run the project
 
-Requirements: Node.js 20+ (prefer an actively supported LTS release), npm, MySQL 8+, Git and a browser. Install MySQL Server, not only Workbench. Open this folder in VS Code and use the integrated PowerShell terminal.
+You need Node.js 20 or later, MySQL Server 8 or later, npm and a browser. Open the project folder in VS Code.
 
-1. Run `npm install`.
-2. In MySQL Workbench, connect as an administrator and run the following statements. Replace `choose_a_local_password` with your own password before running.
+1. Install the packages:
 
-```sql
-CREATE DATABASE monster_mayhem CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'monster_app'@'localhost' IDENTIFIED BY 'choose_a_local_password';
-GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES
-ON monster_mayhem.* TO 'monster_app'@'localhost';
+   ```bash
+   npm install
+   ```
+
+2. Open MySQL Workbench, connect as an administrator and run the SQL below. Replace the example password with your own password.
+
+   ```sql
+   CREATE DATABASE monster_mayhem CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE USER 'monster_app'@'localhost' IDENTIFIED BY 'choose_a_local_password';
+   GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES
+   ON monster_mayhem.* TO 'monster_app'@'localhost';
+   ```
+
+3. Create the local environment file in PowerShell:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   On macOS or Linux, use `cp .env.example .env`. Update the database details in `.env` and set your own `SEED_PASSWORD` (at least eight characters). Do not upload `.env` to GitHub.
+
+4. Run these commands in order:
+
+   ```bash
+   npm run migrate
+   npm run seed
+   npm start
+   ```
+
+5. Open [http://localhost:3000](http://localhost:3000).
+
+## How to play
+
+Choose **Online lobby** to log in and create a game. Open another browser tab, log in with a different account and join using the game ID. If you refresh the page, you need to log in again. You can also select **Vs computer** or **How to play**.
+
+The local test accounts are:
+
+| Username | Role |
+| --- | --- |
+| `free_demo` | Free |
+| `free_friend` | Free |
+| `paid_demo` | Paid |
+| `moderator_demo` | Moderator |
+
+New seed accounts use the password set in `SEED_PASSWORD`. Running the seed again does not change existing passwords. These accounts are for local testing only.
+
+## Game rules and user roles
+
+- A vampire beats a werewolf, a werewolf beats a ghost, and a ghost beats a vampire. If both monsters have the same type, both are removed.
+- Players can place one monster on their own edge per turn. New monsters cannot move until the next round.
+- Existing monsters can move once per turn, in a straight line or up to two squares diagonally. They can pass friendly monsters but cannot pass enemy monsters.
+- Turn order depends on the number of monsters each player has, with random order for ties. A player is eliminated after losing ten monsters.
+- Free accounts can play public two-player games and have up to two active games, including waiting games.
+- Paid accounts can play games with up to four players and create private games, with no active game limit.
+- Moderators can manage users, change roles, suspend accounts and end games.
+
+The server checks moves and permissions, not just the game interface.
+
+## API routes
+
+The API base URL is `http://localhost:3000/api`. Protected routes need the token from login in the `Authorization: Bearer <token>` header. Requests with a JSON body use `Content-Type: application/json`.
+
+| Method | Route | What it does |
+| --- | --- | --- |
+| POST | `/register` | Create an account |
+| POST | `/login` | Log in and get a token |
+| POST | `/logout` | Log out |
+| GET | `/me` | Get user details |
+| GET | `/stats` | Get player statistics |
+| GET | `/games` | List available games |
+| POST | `/games` | Create a game |
+| POST | `/games/:id/join` | Join a game |
+| GET | `/games/:id` | Get game information |
+| GET | `/games/:id/moves` | Get move history |
+| POST | `/games/:id/moves` | Place or move a monster, or end a turn |
+| POST | `/games/:id/end` | End a game as moderator |
+| GET | `/users` | List users as moderator |
+| PATCH | `/users/:id/role` | Change a user's role as moderator |
+| PATCH | `/users/:id/suspension` | Suspend or reinstate a user as moderator |
+
+Example JSON for creating a game:
+
+```json
+{"maxPlayers": 2, "isPrivate": false}
 ```
 
-3. Run `Copy-Item .env.example .env` (macOS/Linux: `cp .env.example .env`). Edit `.env` to match MySQL. Set a unique `SEED_PASSWORD` of at least eight characters. Do not commit `.env`.
-4. Run `npm run migrate`, then `npm run seed`, then `npm start`.
-5. Open `http://localhost:3000`. To use the real API, select **Online lobby**. Open a second browser tab or private window, log in with a different seed user, and join the same game ID. Each browser tab holds its token only in memory. Refreshing the page requires login again. To play alone, select **Vs computer**. Select **How to play** to open the tutorial.
-6. Run `npm test` in another terminal. These unit tests do not require MySQL. The integration checklist below requires MySQL.
+Example JSON for placing a monster:
 
-Seed accounts: `free_demo`, `free_friend` (free), `paid_demo` (paid), `moderator_demo` (moderator). Each initially uses the password you set in `.env`; seeding again does not reset existing users. Use only in a local test database.
+```json
+{"action": "place", "type": "vampire", "x": 2, "y": 0}
+```
 
-## API summary
+Example JSON for moving a monster:
 
-Base URL: `http://localhost:3000/api`. Protected calls require `Authorization: Bearer <token>` from login. JSON requests use `Content-Type: application/json`.
+```json
+{"action": "move", "pieceId": 1, "x": 2, "y": 7}
+```
 
-| Method | Path | JSON body / purpose |
-|---|---|---|
-| POST | /register | `{ "username":"student1", "password":"example-only" }` |
-| POST | /login | same credentials; returns token and user |
-| POST | /logout | revoke current token |
-| GET | /me | own profile |
-| GET | /stats | own games played, wins, losses |
-| GET | /games | member games, public waiting lobby metadata; all for moderator |
-| POST | /games | `{"maxPlayers":2,"isPrivate":false}` |
-| POST | /games/:id/join | `{}` or `{"inviteCode":"..."}` |
-| GET | /games/:id | current game state (member or moderator) |
-| GET | /games/:id/moves | ordered history including state snapshots |
-| POST | /games/:id/moves | `{"action":"place","type":"vampire","x":2,"y":0}` |
-| POST | /games/:id/moves | `{"action":"move","pieceId":1,"x":2,"y":7}` |
-| POST | /games/:id/moves | `{"action":"end"}` |
-| POST | /games/:id/end | moderator ends a game early |
-| GET | /users | moderator only |
-| PATCH | /users/:id/role | `{"role":"paid"}` moderator only |
-| PATCH | /users/:id/suspension | `{"suspended":true}` moderator only |
+To end a turn, send `{"action":"end"}`. Coordinates start at zero. A1 is (0,0) and J10 is (9,9). Moves depend on the current game state. The API returns JSON errors, including 401 for an invalid session and 403 for missing permissions.
 
-Coordinates are zero-based: A1 = (0,0), J10 = (9,9). Monster types are `vampire`, `werewolf`, `ghost`. Example moves depend on the current turn, edge and existing pieces. Errors are JSON with HTTP 400, 401, 403, 404, 409 or 422; successful creation returns 201.
+## Project files
 
-## Structure and design
+| File or folder | Purpose |
+| --- | --- |
+| `public/app.js` | Connects the interface to the server |
+| `public/engine.js` | Game rules and move checks |
+| `public/bot.js` | Computer opponent in practice mode |
+| `public/index.html`, `public/style.css` | Game layout and style |
+| `src/server.js` | API routes and user permissions |
+| `src/security.js` | Password and token protection |
+| `src/db.js` | Database connection and transactions |
+| `src/store.js` | Saves game data and history |
+| `src/migrate.js`, `migrations/` | Creates the database tables |
+| `src/seed.js` | Creates the test accounts |
+| `src/demo-fixture.js` | Prepares a local test game |
+| `tests/engine.test.js` | Tests the game rules |
 
-- `src/server.js`: Express routes, authentication, role checks and request validation.
-- `src/security.js`: password hashing with salted scrypt; timing-safe comparison; random opaque session tokens stored as SHA-256 digests in MySQL.
-- `src/db.js`: MySQL pool and transactions. A database row lock serialises all writes to avoid simultaneous turns and free-role limit races. This is intentionally simple, not high-throughput.
-- `src/store.js`: parameterised SQL, persistent game state, move history, statistics and access helpers.
-- `public/engine.js`: game rules, used by the server to authoritatively validate every move. It also powers the separate offline practice preview.
-- `public/index.html`, `style.css`, `app.js`: browser interface, tutorial, sound, animations, battle report, local practice and online lobby.
-- `public/bot.js`: computer opponent for local practice. It does not control online games.
-- `migrations/001_initial.sql`: relational schema and migration tracking via `src/migrate.js`.
-- `src/seed.js`: demo users and empty statistics.
-- `tests/engine.test.js`: unit tests of the game engine.
+## Design notes
 
-### Decisions where the assignment leaves room for interpretation
+Players get a side of the board in the order they join. A game starts when all places are filled. A corner belongs to both sides that meet there. Moving onto an occupied square starts combat, even if the monster is friendly. Players can skip actions with End turn. The turn also ends automatically when no eligible monsters remain after an action.
 
-- Square grid, fixed side assignment in join order (north, south, west, east); a game starts once the requested number of players joins.
-- One move per existing piece per turn; summon first if desired, because a turn automatically advances when no pieces remain eligible after an action. A new piece cannot move until the next round. End turn can skip actions.
-- Occupied destinations resolve combat even for friendly monsters, as the specification does not exclude them. Friendly pieces can be crossed, opposing pieces cannot be crossed. A corner is part of both adjoining edges.
-- Elimination removes any remaining pieces of that player without adding extra losses. If all remaining players are eliminated simultaneously, the result is a draw. Statistics count completed competitive games; a draw increments games played but neither wins nor losses. Moderator-ended games do not count toward statistics.
-- Waiting games count toward the two-active-game limit. Public waiting games expose lobby metadata, not their complete state, to nonmembers. Private invitation codes are returned once to the creator and stored only as a hash.
-- A moderator may not demote or suspend their own account, or downgrade someone to free if they currently have more than two active games.
-- The database is the source of truth. Clients may highlight legal squares, but every online action is revalidated by the server in a transaction. The game state and history are saved together. No WebSockets are necessary: the UI polls every 1.8 seconds.
+When a player is eliminated, their remaining monsters are removed without adding more losses. A draw counts as a game played but not as a win or loss. Games ended by a moderator do not count in player statistics. Public waiting games show basic lobby information. Private invite codes are stored as hashes and shown to the creator only once. Moderators cannot suspend or demote themselves, or change a user to free if that user has more than two active games.
 
-## Integration test checklist
-
-- Register; log in; log out and verify a revoked token returns 401.
-- Log in as free_demo. Try creating a 3-player game: expect 403. Create a 2-player game. Join using free_friend in another tab; verify a third active game is refused.
-- Try a move as the wrong player (409), a summon outside the player's edge (422), and moving an opponent's piece (403).
-- Place monsters on the same column over different turns and move a vampire onto a werewolf; verify combat and `/moves` history.
-- Restart Node (Ctrl+C, `npm start`), log in again and reopen the same game. Verify positions and turn state survive.
-- Test private invite, moderation, suspension/reinstatement, role changes and moderator view of a nonmember game. Verify regular users receive 403.
-- Finish a competitive game; compare `/stats` before and after. Confirm statistics are not double-counted if another move is attempted after completion.
-
-For a local demo of the final turn, add `ALLOW_DEMO_FIXTURE=yes` to your local `.env`, run `npm run demo:fixture`, and remove that variable. Open the printed game ID as `paid_demo`. Select the vampire at C3 and attack the werewolf at C8. The engine executes a real combat and records a win because the opponent's fixture loss counter was already nine. Earlier rounds in this fixture are simulated test data. The final attack and statistics update use the real API. Do not use this script in production.
+Online games use MySQL as the main source of game information. The server checks every action and saves the game state and move history together. A database lock prevents two updates from changing the game at the same time. The browser checks for updates regularly.
 
 ## Security
 
-Scrypt is a slow, salted password KDF. SQL parameters prevent values from becoming executable SQL. The API validates coordinates, game membership, ownership, role and turn. The server stores hashed session tokens and revokes sessions on logout or suspension. Database credentials live in `.env`. For production, use HTTPS, a shared rate limiter, expired-session cleanup, stronger operational monitoring and backups. Never seed shared demo credentials on a public server.
+- Passwords are hashed using scrypt and a random salt.
+- SQL queries use parameters to help prevent SQL injection.
+- The server checks login sessions, roles, turns, ownership and moves.
+- Session tokens are stored as hashes in the database. Sessions are revoked on logout or suspension.
+- Database passwords are kept in `.env`, which is not included in the repository.
 
-## Testing status
+A public deployment would need HTTPS and additional security and maintenance measures.
 
-Nine game-engine unit tests passed before the V3 update. Local checks also confirmed free-user login, access to statistics, HTTP 403 when a free user tried to create a four-player or private game, and creation and joining of a public two-player game. Full integration testing, including final V3 results, statistics, paid and moderator permissions and persistence after a restart, has not been confirmed.
+## Testing
 
-## Hosting status
+Run the unit tests with:
 
-The project runs locally with Node.js and MySQL. The source code is stored on GitHub. Cloud hosting is optional and a public deployment has not been confirmed. Demo accounts and the demo fixture are for local testing only.
+```bash
+npm test
+```
+
+Nine game engine tests passed before the V3 update. Local checks also confirmed free-user login, access to statistics, permission errors for four-player and private games, and creating and joining a public two-player game.
+
+Further integration checks include logging out, game limits, invalid moves, combat history, private games, moderator actions, saving a game after a server restart and final player statistics. Full integration testing has not been confirmed.
+
+### Final battle demo
+
+For local testing, a prepared game can be created with these PowerShell commands:
+
+```powershell
+$env:ALLOW_DEMO_FIXTURE = "yes"
+npm run demo:fixture
+Remove-Item Env:ALLOW_DEMO_FIXTURE
+```
+
+Log in as `paid_demo` and open the game ID shown in the terminal. Move the vampire from C3 to C8. The earlier rounds are simulated test data, with the opponent already at nine losses. The final attack and statistics update use the real API. Do not use this script on a public server.
+
+## Hosting
+
+The game runs locally with Node.js and MySQL. The source code is on GitHub. A public deployment has not been confirmed.
 
 ## AI acknowledgement
 
-ChatGPT (OpenAI) was used to generate code for the initial project and frontend updates, assist with the server implementation, troubleshoot setup and prepare documentation. The assessment AI declaration contains further details and records the assistance used.
+ChatGPT was used to refine the English and make it sound more professional; it provided basic explanations of how things work and how to integrate each piece of code, and it was also used to check the code structure.
 
-## Reference resources
+## References
 
-Suggested technical documentation:
+Technical resources for this project:
 
-- Express (n.d.) *Express documentation*. Available at: https://expressjs.com/
-- Node.js (n.d.) *Crypto: scrypt*. Available at: https://nodejs.org/api/crypto.html
-- MySQL (n.d.) *MySQL 8.4 Reference Manual*. Available at: https://dev.mysql.com/doc/refman/8.4/en/
-- MySQL2 (n.d.) *MySQL2 documentation*. Available at: https://sidorares.github.io/node-mysql2/docs
-- OWASP (n.d.) *Password Storage Cheat Sheet*. Available at: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+- Express (n.d.). [Express documentation](https://expressjs.com/).
+- Node.js (n.d.). [Crypto documentation](https://nodejs.org/api/crypto.html).
+- MySQL (n.d.). [MySQL 8.4 Reference Manual](https://dev.mysql.com/doc/refman/8.4/en/).
+- MySQL2 (n.d.). [MySQL2 documentation](https://sidorares.github.io/node-mysql2/docs).
+- OWASP (n.d.). [Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
