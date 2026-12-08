@@ -2,7 +2,7 @@
 
 **Version 3.0 — Battle Report**
 
-A turn-based strategy game for two to four players. The assessment focuses on a Node.js REST API and persistent MySQL game state. The browser interface is optional and communicates with the API in online mode. Local practice is an offline preview, not a demonstration of server persistence.
+Monster Mayhem is a turn-based strategy game for two to four players. The project uses Node.js, Express and MySQL. Players can compete online or practise in the browser.
 
 ## Game features
 
@@ -34,7 +34,7 @@ ON monster_mayhem.* TO 'monster_app'@'localhost';
 3. Run `Copy-Item .env.example .env` (macOS/Linux: `cp .env.example .env`). Edit `.env` to match MySQL. Set a unique `SEED_PASSWORD` of at least eight characters. Do not commit `.env`.
 4. Run `npm run migrate`, then `npm run seed`, then `npm start`.
 5. Open `http://localhost:3000`. To use the real API, select **Online lobby**. Open a second browser tab or private window, log in with a different seed user, and join the same game ID. Each browser tab holds its token only in memory. Refreshing the page requires login again. To play alone, select **Vs computer**. Select **How to play** to open the tutorial.
-6. Run `npm test` in another terminal. These unit tests do not require MySQL. Run the manual integration checklist below on your own database.
+6. Run `npm test` in another terminal. These unit tests do not require MySQL. The integration checklist below requires MySQL.
 
 Seed accounts: `free_demo`, `free_friend` (free), `paid_demo` (paid), `moderator_demo` (moderator). Each initially uses the password you set in `.env`; seeding again does not reset existing users. Use only in a local test database.
 
@@ -87,7 +87,7 @@ Coordinates are zero-based: A1 = (0,0), J10 = (9,9). Monster types are `vampire`
 - A moderator may not demote or suspend their own account, or downgrade someone to free if they currently have more than two active games.
 - The database is the source of truth. Clients may highlight legal squares, but every online action is revalidated by the server in a transaction. The game state and history are saved together. No WebSockets are necessary: the UI polls every 1.8 seconds.
 
-## Manual integration checklist (run and record yourself)
+## Integration test checklist
 
 - Register; log in; log out and verify a revoked token returns 401.
 - Log in as free_demo. Try creating a 3-player game: expect 403. Create a 2-player game. Join using free_friend in another tab; verify a third active game is refused.
@@ -97,7 +97,7 @@ Coordinates are zero-based: A1 = (0,0), J10 = (9,9). Monster types are `vampire`
 - Test private invite, moderation, suspension/reinstatement, role changes and moderator view of a nonmember game. Verify regular users receive 403.
 - Finish a competitive game; compare `/stats` before and after. Confirm statistics are not double-counted if another move is attempted after completion.
 
-Optional local near-finish demo fixture: add `ALLOW_DEMO_FIXTURE=yes` to your local `.env`, run `npm run demo:fixture`, and remove that variable. Open the printed game ID as `paid_demo`. Select the vampire at C3 and attack the werewolf at C8. The engine executes a real combat and records a win because the opponent's fixture loss counter was already nine. State clearly in the video that the preceding rounds are synthetic test data; the final move and stats update are real. Do not use this script in production.
+For a local demo of the final turn, add `ALLOW_DEMO_FIXTURE=yes` to your local `.env`, run `npm run demo:fixture`, and remove that variable. Open the printed game ID as `paid_demo`. Select the vampire at C3 and attack the werewolf at C8. The engine executes a real combat and records a win because the opponent's fixture loss counter was already nine. Earlier rounds in this fixture are simulated test data. The final attack and statistics update use the real API. Do not use this script in production.
 
 ## Security
 
@@ -105,21 +105,19 @@ Scrypt is a slow, salted password KDF. SQL parameters prevent values from becomi
 
 ## Testing status
 
-Nine game-engine unit tests passed during local development before the V3 update. Local browser checks also confirmed login with a free account, viewing statistics, rejection of four-player and private game creation with HTTP 403, creation of a public two-player game, and a second account joining that game. The full integration checklist above is not yet verified. Final V3 online battle results, statistics, paid and moderator permissions, and persistence after a server restart should not be treated as confirmed test results.
+Nine game-engine unit tests passed before the V3 update. Local checks also confirmed free-user login, access to statistics, HTTP 403 when a free user tried to create a four-player or private game, and creation and joining of a public two-player game. Full integration testing, including final V3 results, statistics, paid and moderator permissions and persistence after a restart, has not been confirmed.
 
 ## Hosting status
 
-The game can run locally with Node.js and MySQL. A public cloud deployment has not been confirmed. GitHub stores the source code; it does not run the Node.js server or MySQL. Cloud hosting is optional for the assessment. If a cloud deployment is completed, document its setup, secure environment variables, migration command and public URL here. Do not publish shared demo passwords or run the demo fixture in production.
+The project runs locally with Node.js and MySQL. The source code is stored on GitHub. Cloud hosting is optional and a public deployment has not been confirmed. Demo accounts and the demo fixture are for local testing only.
 
-## AI assistance and submission notes
+## AI acknowledgement
 
-ChatGPT was used to generate and assist with the development of the interface, server code, debugging and documentation. AI-assisted work must be declared in the assessment cover sheet appendix. This README was also updated with AI assistance. This project is a generated learning scaffold, not evidence that the student independently wrote or tested the assignment. Review each file, implement your own changes, run the integration checks, and follow your college's rules on AI assistance and disclosure. Use your actual Classroom50 repository and make meaningful commits as you work; do not invent a commit history. Add the official CCT assessment cover page and your own references/acknowledgements. Exclude `node_modules`, `.env`, `.git` and old update ZIP files from the submission ZIP. Record your own voice and show your face at the start of both videos. See the hosting status above.
+ChatGPT (OpenAI) was used to generate code for the initial project and frontend updates, assist with the server implementation, troubleshoot setup and prepare documentation. The assessment AI declaration contains further details and records the assistance used.
 
-The student must provide their own code explanation, design reflection and AI discernment reflection, following the assessment instructions.
+## Reference resources
 
-### Documentation to consult and reference (Harvard style)
-
-These are suggested primary references; verify the pages yourself and add your actual access date if you use them.
+Suggested technical documentation:
 
 - Express (n.d.) *Express documentation*. Available at: https://expressjs.com/
 - Node.js (n.d.) *Crypto: scrypt*. Available at: https://nodejs.org/api/crypto.html
